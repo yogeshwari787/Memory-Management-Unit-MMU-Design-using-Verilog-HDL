@@ -1,0 +1,35 @@
+# =============================================================================
+# Yosys Synthesis Script: synth.ys
+# Project: Beginner-Friendly Memory Management Unit (MMU) Design
+# Description:
+#   Performs logic synthesis of the MMU module to generate a gate-level netlist
+#   and report cell resource utilization.
+# =============================================================================
+
+# 1. Read input files
+read_verilog -sv rtl/mmu.v
+
+# 2. Check design hierarchy and set top module
+hierarchy -top mmu
+
+# 3. Translate high-level constructs (always blocks, RAMs, FSMs)
+proc
+opt
+fsm
+opt
+memory
+opt
+
+# 4. Standard coarse and fine gate synthesis
+synth -top mmu
+
+# 5. Technology mapping to standard internal gate cells
+techmap
+opt
+
+# 6. Report area, cells, and resource usage
+show -format dot -prefix reports/mmu_schematic
+stat
+
+# 7. Write synthesized netlist
+write_verilog -noattr reports/mmu_synth.v

@@ -1,0 +1,98 @@
+# =============================================================================
+# Script  : synth.ys
+# Project : Memory Management Unit (MMU) Design using Verilog HDL
+# Description:
+#   Yosys synthesis script for the MMU design.
+#   Targets: Generic gate-level synthesis (technology-independent)
+#
+#   This script:
+#     1. Reads all RTL Verilog source files
+#     2. Elaborates the mmu_top module as top-level
+#     3. Runs synthesis passes (proc, opt, memory, fsm, techmap)
+#     4. Maps to generic cell library (for gate-count analysis)
+#     5. Generates synthesis statistics (area, cell count)
+#     6. Writes synthesized netlist (Verilog + JSON)
+#
+# Usage:
+#   yosys -s scripts/synth.ys
+#
+# Prerequisites:
+#   - Yosys: brew install yosys (macOS)
+#            sudo apt install yosys (Ubuntu/Debian)
+# =============================================================================
+
+# -------------------------------------------------------------------------
+# Step 1: Read Verilog source files
+# -------------------------------------------------------------------------
+read_verilog rtl/lru_controller.v
+read_verilog rtl/permission_checker.v
+read_verilog rtl/tlb.v
+read_verilog rtl/page_table_walker.v
+read_verilog rtl/mmu_top.v
+
+# -------------------------------------------------------------------------
+# Step 2: Elaborate design hierarchy
+# Set mmu_top as the top-level module
+# -------------------------------------------------------------------------
+hierarchy -check -top mmu_top
+
+# -------------------------------------------------------------------------
+# Step 3: High-level synthesis passes
+# -------------------------------------------------------------------------
+
+# Convert behavioral constructs (always blocks) to structural
+proc
+
+# Flatten hierarchy for better optimization
+flatten
+
+# Optimize logic
+opt
+
+# Memory inference (for TLB arrays and BRAM)
+memory -nomap
+opt
+
+# FSM extraction and optimization
+fsm
+opt
+
+# -------------------------------------------------------------------------
+# Step 4: Technology mapping
+# -------------------------------------------------------------------------
+
+# Map memories to individual flip-flops/latches (generic)
+memory_map
+
+# Map to generic gate library
+techmap
+opt
+
+# -------------------------------------------------------------------------
+# Step 5: Final optimization
+# -------------------------------------------------------------------------
+opt_clean -purge
+opt
+
+# -------------------------------------------------------------------------
+# Step 6: Reports
+# -------------------------------------------------------------------------
+# Print design statistics (cell count, wire count, etc.)
+stat
+
+# -------------------------------------------------------------------------
+# Step 7: Write outputs
+# -------------------------------------------------------------------------
+# Write synthesized Verilog netlist
+write_verilog reports/mmu_synth.v
+
+# Write JSON representation (for analysis tools)
+write_json reports/mmu_synth.json
+
+# Print summary
+log
+log ================================================================
+log   Yosys Synthesis Complete!
+log   Netlist: reports/mmu_synth.v
+log   JSON:    reports/mmu_synth.json
+log ================================================================

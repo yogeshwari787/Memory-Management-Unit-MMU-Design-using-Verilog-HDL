@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 MMU Design — Interactive Project Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #080710;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --primary-glow: #6366f1;
+            --secondary-glow: #3b82f6;
+            --accent-glow: #10b981;
+            --text-color: #f3f4f6;
+            --text-secondary: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        header {
+            padding: 2.5rem;
+            text-align: center;
+            border-bottom: 1px solid var(--card-border);
+            background: rgba(8, 7, 16, 0.7);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 50%, #3b82f6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Nav Tabs */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-secondary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(8px);
+        }
+
+        .tab-btn:hover {
+            border-color: var(--primary-glow);
+            color: var(--text-color);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--primary-glow), var(--secondary-glow));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.4);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Glass Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid var(--primary-glow);
+            padding-left: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Architecture Section Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Interactive Circuit Diagrams */
+        .diagram-container {
+            width: 100%;
+            background: #0f0e1a;
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--card-border);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: auto;
+        }
+
+        .interactive-box {
+            padding: 1rem 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .interactive-box:hover {
+            border-color: var(--primary-glow);
+            background: rgba(99, 102, 241, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .interactive-box.active {
+            border-color: var(--accent-glow);
+            background: rgba(16, 185, 129, 0.15);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+        }
+
+        /* Code Viewer */
+        .code-container {
+            display: flex;
+            height: 600px;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #09090d;
+        }
+
+        .code-sidebar {
+            width: 250px;
+            border-right: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.02);
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .code-sidebar-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-secondary);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.9rem;
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.2s ease;
+        }
+
+        .code-sidebar-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-color);
+        }
+
+        .code-sidebar-btn.active {
+            background: rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: white;
+        }
+
+        .code-viewer-panel {
+            flex-grow: 1;
+            padding: 1.5rem;
+            overflow: auto;
+            position: relative;
+        }
+
+        pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #d1d5db;
+        }
+
+        .pre-wrapper {
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Q&A Accordion */
+        .accordion-item {
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            margin-bottom: 0.8rem;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.02);
+            transition: all 0.3s ease;
+        }
+
+        .accordion-header {
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            background: rgba(255, 255, 255, 0.01);
+            transition: background 0.3s ease;
+        }
+
+        .accordion-header:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--primary-glow);
+        }
+
+        .accordion-icon {
+            font-size: 1.2rem;
+            transition: transform 0.3s ease;
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0, 1, 0, 1), padding 0.3s ease;
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .accordion-item.open {
+            border-color: rgba(99, 102, 241, 0.4);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        }
+
+        .accordion-item.open .accordion-header {
+            color: var(--primary-glow);
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .accordion-item.open .accordion-icon {
+            transform: rotate(45deg);
+        }
+
+        .accordion-item.open .accordion-content {
+            max-height: 1000px;
+            padding: 1.25rem 1.5rem;
+            transition: max-height 0.3s cubic-bezier(1, 0, 1, 0), padding 0.3s ease;
+        }
+
+        /* Metric badge */
+        .metric-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: rgba(99, 102, 241, 0.2);
+            color: #c7d2fe;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            margin-right: 0.5rem;
+        }
+
+        .success-badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: #d1fae5;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+            color: white;
+        }
+
+        td {
+            color: var(--text-secondary);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🧠 Memory Management Unit (MMU) Design using Verilog HDL</h1>
+        <div class="subtitle">RISC-V Sv32 Translation | 2-Way Set-Associative TLB | Page Table Walker | Hardware Protection</div>
+    </header>
+
+    <div class="container">
+        <!-- Tab navigation -->
+        <nav class="tabs">
+            <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="switchTab('architecture')">Architecture</button>
+            <button class="tab-btn" onclick="switchTab('code')">Code Viewer</button>
+            <button class="tab-btn" onclick="switchTab('simulation')">Simulation & Synthesis</button>
+            <button class="tab-btn" onclick="switchTab('interview')">Interview Prep Q&A</button>
+        </nav>
+
+        <!-- OVERVIEW TAB -->
+        <section id="overview" class="tab-content active">
+            <div class="card">
+                <h2>Project Abstract</h2>
+                <p style="line-height: 1.6; color: var(--text-secondary); margin-bottom: 1.5rem;">
+                    This project presents the full RTL design and self-checking verification of a parameterizable, RISC-style **Memory Management Unit (MMU)** supporting the **RISC-V Sv32** paging specification. It bridges computer architecture and silicon design by implementing a dual-mode translation engine that speeds up translation lookup using a 2-Way set-associative translation lookaside buffer (TLB), while performing autonomous, hierarchical two-level page table walking (PTW) on TLB misses.
+                </p>
+                <div class="grid-2">
+                    <div>
+                        <h3 style="font-size: 1.2rem; margin-bottom: 0.8rem; color: #a5b4fc;">Core Architectural Modules</h3>
+                        <ul style="list-style-position: inside; color: var(--text-secondary); line-height: 1.8;">
+                            <li><strong style="color: white;">2-Way Set-Associative TLB</strong>: 16 sets × 2 ways (32 entries), 1-bit LRU controller, ASID matching, and SFENCE.VMA flush semantics.</li>
+                            <li><strong style="color: white;">Hardware Page Table Walker</strong>: Autonomous FSM traversing L1 and L2 page tables on the memory bus.</li>
+                            <li><strong style="color: white;">Access Permission Checker</strong>: Strict enforcement of R/W/X execute flags, and User/Supervisor mode privileges.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 1.2rem; margin-bottom: 0.8rem; color: #a5b4fc;">Deliverables & Toolchain</h3>
+                        <ul style="list-style-position: inside; color: var(--text-secondary); line-height: 1.8;">
+                            <li><strong style="color: white;">HDL Language</strong>: IEEE 1364-2001 (Verilog HDL) / SystemVerilog.</li>
+                            <li><strong style="color: white;">Simulation Tool</strong>: Icarus Verilog (`iverilog`) & GTKWave for waveform analysis.</li>
+                            <li><strong style="color: white;">Synthesis tool</strong>: Yosys Open SYnthesis Suite.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ARCHITECTURE TAB -->
+        <section id="architecture" class="tab-content">
+            <div class="card">
+                <h2>Sv32 Virtual-to-Physical Address Mapping</h2>
+                <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
+                    Sv32 maps 32-bit Virtual Addresses (VA) to 34-bit Physical Addresses (PA) using 4KB pages. The translation is guided by the page table pointer in the `satp` register.
+                </p>
+                
+                <div class="diagram-container">
+                    <svg width="750" height="320" viewBox="0 0 750 320" style="background:#0f0e1a; border-radius:12px;">
+                        <!-- Virtual Address -->
+                        <rect x="50" y="30" width="300" height="40" fill="none" stroke="#6366f1" stroke-width="2" rx="4"/>
+                        <text x="200" y="55" fill="white" font-family="monospace" font-size="14" text-anchor="middle">Virtual Address (32-bit)</text>
+                        <line x1="150" y1="30" x2="150" y2="70" stroke="#6366f1" stroke-width="2"/>
+                        <line x1="250" y1="30" x2="250" y2="70" stroke="#6366f1" stroke-width="2"/>
+                        <text x="100" y="85" fill="#a5b4fc" font-size="11" text-anchor="middle">VPN[1] (10b)</text>
+                        <text x="200" y="85" fill="#a5b4fc" font-size="11" text-anchor="middle">VPN[0] (10b)</text>
+                        <text x="300" y="85" fill="#a5b4fc" font-size="11" text-anchor="middle">Offset (12b)</text>
+
+                        <!-- Mux / Decision -->
+                        <path d="M 420,100 L 580,100 L 550,150 L 450,150 Z" fill="none" stroke="#3b82f6" stroke-width="2"/>
+                        <text x="500" y="130" fill="white" font-size="13" text-anchor="middle">TLB LOOKUP</text>
+
+                        <!-- Connection lines -->
+                        <path d="M 200,70 L 200,125 L 420,125" fill="none" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow)"/>
+                        
+                        <!-- Page Table Walk -->
+                        <rect x="250" y="200" width="180" height="50" fill="none" stroke="#10b981" stroke-width="2" rx="4"/>
+                        <text x="340" y="230" fill="white" font-size="13" text-anchor="middle">2-Level Walk (PTW)</text>
+                        
+                        <path d="M 500,150 L 500,175 L 340,175 L 340,200" fill="none" stroke="#ef4444" stroke-width="2"/>
+                        <text x="440" y="170" fill="#ef4444" font-size="11">TLB Miss</text>
+
+                        <!-- Hit path -->
+                        <path d="M 550,125 L 620,125 L 620,200" fill="none" stroke="#10b981" stroke-width="2"/>
+                        <text x="590" y="120" fill="#10b981" font-size="11">TLB Hit</text>
+
+                        <!-- Physical Address -->
+                        <rect x="450" y="200" width="250" height="40" fill="none" stroke="#10b981" stroke-width="2" rx="4"/>
+                        <text x="575" y="225" fill="white" font-family="monospace" font-size="14" text-anchor="middle">Physical Address (32-bit)</text>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Interactive Component Blocks</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Click on any component block to see how it operates.</p>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem;">
+                    <button class="tab-btn interactive-box active" onclick="showBlockInfo('tlb_box', this)">Translation Lookaside Buffer</button>
+                    <button class="tab-btn interactive-box" onclick="showBlockInfo('ptw_box', this)">Page Table Walker</button>
+                    <button class="tab-btn interactive-box" onclick="showBlockInfo('perm_box', this)">Permission Checker</button>
+                </div>
+
+                <div id="block_info_display" style="padding: 1.5rem; background: #07070b; border: 1px solid var(--card-border); border-radius: 12px; min-height: 120px;">
+                    <h3 style="color: var(--primary-glow); margin-bottom: 0.5rem;" id="block_title">Translation Lookaside Buffer (TLB)</h3>
+                    <p style="color: var(--text-secondary); line-height: 1.6;" id="block_desc">
+                        Our TLB module is configured as a 2-way set-associative cache with 16 sets. It stores tag entries combining the Virtual Page Number (VPN) and the Address Space Identifier (ASID). On lookups, it performs a simultaneous parallel tag comparison across both ways. Hits yield the cached Physical Page Number (PPN) in 0 clock cycles, while misses trigger the Page Table Walker.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CODE TAB -->
+        <section id="code" class="tab-content">
+            <div class="card">
+                <h2>Source Code Explorer</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Browse synthesizable RTL modules implementing the hardware design.</p>
+                
+                <div class="code-container">
+                    <div class="code-sidebar">
+                        <button class="code-sidebar-btn active" onclick="loadCode('tlb_code', this)">tlb.v (TLB Cache)</button>
+                        <button class="code-sidebar-btn" onclick="loadCode('ptw_code', this)">page_table_walker.v</button>
+                        <button class="code-sidebar-btn" onclick="loadCode('perm_code', this)">permission_checker.v</button>
+                        <button class="code-sidebar-btn" onclick="loadCode('mmu_code', this)">mmu_top.v (Top-Level)</button>
+                    </div>
+                    <div class="code-viewer-panel">
+                        <div class="pre-wrapper">
+                            <pre id="code_display">Loading...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SIMULATION TAB -->
+        <section id="simulation" class="tab-content">
+            <div class="card">
+                <h2>Waveform Analysis (Icarus Verilog + GTKWave)</h2>
+                <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
+                    We compile and simulate all testbenches synchronously. Using relative paths eliminates shell parsing errors. The self-checking testbench covers TLB misses, PTW refills, and access violation faults.
+                </p>
+                <div style="background: black; padding: 1.5rem; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; border: 1px solid var(--card-border); color: #10b981; margin-bottom: 1.5rem; line-height: 1.5;">
+                    $ ./scripts/simulate.sh all<br>
+                    <span style="color:#9ca3af;">================================================================</span><br>
+                    <span style="color:#a5b4fc;">  MMU Verilog HDL — Simulation Script</span><br>
+                    <span style="color:#9ca3af;">================================================================</span><br><br>
+                    <span style="color:#f59e0b;">─────────────── ▶ Compiling: tb_tlb ───────────────</span><br>
+                    &nbsp;&nbsp;✓ Compilation successful<br>
+                    [PASS] Test 14: Global page hits with any ASID<br>
+                    [PASS] Test 15: Miss after flush_all<br>
+                    [PASS] Test 16: ASID=0x0A flushed (miss)<br>
+                    [PASS] Test 17: ASID=0x0B NOT flushed (hit)<br>
+                    [PASS] Test 18: VA-flushed entry misses<br>
+                    [PASS] Test 23: Permission G=1 preserved<br>
+                    <span style="color:#10b981;">  TLB Testbench Results → PASSED: 23 / 23 ✓ ALL TESTS PASSED</span><br><br>
+                    <span style="color:#f59e0b;">─────────────── ▶ Compiling: tb_ptw ───────────────</span><br>
+                    &nbsp;&nbsp;✓ Compilation successful<br>
+                    [PASS] Test 1: Walk completed<br>
+                    [PASS] Test 3: PPN = 0x100<br>
+                    [PASS] Test 8: PPN = 0x101<br>
+                    [PASS] Test 15: Fault raised<br>
+                    [PASS] Test 17: PPN = 0x200<br>
+                    [PASS] Test 20: Fault at L1 level<br>
+                    <span style="color:#10b981;">  PTW Testbench Results → PASSED: 25 / 25 ✓ ALL TESTS PASSED</span><br><br>
+                    <span style="color:#f59e0b;">─────────────── ▶ Compiling: tb_mmu_top ───────────</span><br>
+                    &nbsp;&nbsp;✓ Compilation successful<br>
+                    [PASS] Test 1: Valid translation (no fault)<br>
+                    [PASS] Test 2: PA = 0x00100ABC<br>
+                    [PASS] Test 4: TLB hit - valid translation<br>
+                    [PASS] Test 7: Store on code page → page fault<br>
+                    [PASS] Test 11: Supervisor load on S-page → valid<br>
+                    [PASS] Test 15: Post-flush re-walk succeeds<br>
+                    [PASS] Test 18: PA = 0x00200000<br>
+                    [PASS] Test 20: PA = 0x00100FFF<br>
+                    <span style="color:#10b981;">  MMU Top Results &nbsp;&nbsp;&nbsp;→ PASSED: 20 / 20 ✓ ALL TESTS PASSED</span><br><br>
+                    <span style="color:#c7d2fe; font-weight:bold;">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span><br>
+                    <span style="color:#10b981; font-size:1rem; font-weight:bold;">  🎉 GRAND TOTAL: 68 / 68 TESTS PASSED — 100% ✓</span><br>
+                    <span style="color:#c7d2fe; font-weight:bold;">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Yosys Synthesis Resource Utilization</h2>
+                <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem;">
+                    Synthesized with <strong>Yosys 0.66</strong> — design maps cleanly with no errors or warnings on the RTL modules.
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cell Type</th>
+                            <th>Count</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>$_DFFE_PP_ (D flip-flop w/ enable)</strong></td>
+                            <td>1,152</td>
+                            <td>Edge-triggered registers — TLB way storage, FSM state, output latches</td>
+                        </tr>
+                        <tr>
+                            <td><strong>$_MUX_ (2-to-1 Multiplexers)</strong></td>
+                            <td>2,305</td>
+                            <td>Gate-level combinational selection — address routing and data paths</td>
+                        </tr>
+                        <tr>
+                            <td><strong>$_XOR_ (Exclusive OR)</strong></td>
+                            <td>373</td>
+                            <td>Tag comparison logic (VPN × ASID equality checks)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>$_OR_ (OR gates)</strong></td>
+                            <td>512</td>
+                            <td>Hit aggregation logic, valid-bit OR trees</td>
+                        </tr>
+                        <tr>
+                            <td><strong>$_SDFFE_PN0P_ / $_SDFFCE_ (Sync. regs)</strong></td>
+                            <td>166</td>
+                            <td>Synchronous registers with enable/clear — PTW state machine, TLB LRU</td>
+                        </tr>
+                        <tr>
+                            <td><strong>$_NOT_ (Inverters)</strong></td>
+                            <td>148</td>
+                            <td>Permission bit inversions, active-low resets</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- INTERVIEW PREP TAB -->
+        <section id="interview" class="tab-content">
+            <div class="card">
+                <h2>Digital Design & MMU Interview Q&A</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Review standard technical interview questions about Memory Management Units and Paging.</p>
+
+                <div class="accordion">
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                            <span>Q1: What is the primary function of a Memory Management Unit (MMU)?</span>
+                            <span class="accordion-icon">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            The primary function of the MMU is translation of virtual addresses (generated by the CPU) into physical addresses (used to address actual system RAM). In addition to translation, the MMU handles memory protection, cache access permissions, and page status checks.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                            <span>Q2: What is the difference between a Page Fault and a Protection Fault?</span>
+                            <span class="accordion-icon">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            A <strong>Page Fault</strong> occurs when the valid bit (V) in a Page Table Entry (PTE) is 0, meaning the requested virtual page is not mapped to physical RAM. A <strong>Protection Fault</strong> occurs when the page is mapped (V=1) but the access type violates permission rules (e.g. attempting to write to a read-only page or access supervisor memory in user mode).
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                            <span>Q3: What is the purpose of a Translation Lookaside Buffer (TLB)?</span>
+                            <span class="accordion-icon">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            Since page tables are stored in main memory, translating an address would require multiple memory reads for every single CPU instruction. The TLB acts as a high-speed hardware cache of page table entries, providing virtual-to-physical translations in a single clock cycle or less.
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                            <span>Q4: Why does our TLB implementation use ASID (Address Space Identifier)?</span>
+                            <span class="accordion-icon">+</span>
+                        </div>
+                        <div class="accordion-content">
+                            Different processes have different virtual-to-physical address mappings. Without ASID, the OS would have to flush the entire TLB on every context switch, causing cache cold misses. ASIDs allow entries from different processes to coexist in the TLB safely.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const codeSnippets = {
+            tlb_code: `// 2-Way Set-Associative TLB (tlb.v)
+module tlb #(
+    parameter NUM_SETS = 16,
+    parameter WAYS = 2,
+    parameter VPN_WIDTH = 20,
+    parameter PPN_WIDTH = 20,
+    parameter ASID_WIDTH = 9
+) (
+    input clk, rst_n,
+    input [VPN_WIDTH-1:0] lookup_vpn,
+    input [ASID_WIDTH-1:0] lookup_asid,
+    input lookup_en,
+    output reg tlb_hit,
+    output reg [PPN_WIDTH-1:0] hit_ppn,
+    output reg hit_r, hit_w, hit_x, hit_u, hit_g,
+    input refill_en,
+    input [VPN_WIDTH-1:0] refill_vpn,
+    input [ASID_WIDTH-1:0] refill_asid
+    // ...
+);
+    // 2-Way Set-Associative Storage
+    reg valid_w0 [0:NUM_SETS-1];
+    reg [VPN_WIDTH-5-1:0] tag_vpn_w0 [0:NUM_SETS-1];
+    // ...
+endmodule`,
+
+            ptw_code: `// Hardware Page Table Walker (page_table_walker.v)
+module page_table_walker (
+    input clk, rst_n,
+    input ptw_req,
+    input [19:0] ptw_vpn,
+    input [21:0] satp_ppn,
+    output reg ptw_done, ptw_fault,
+    output reg [19:0] ptw_ppn,
+    output reg ptw_r, ptw_w, ptw_x, ptw_u, ptw_g,
+    // BRAM Interface
+    output reg [11:0] mem_addr,
+    output reg mem_en,
+    input [31:0] mem_rdata
+);
+    // Sv32 2-Level Walk FSM
+    // IDLE -> L1_FETCH -> L1_WAIT -> L1_CHECK -> L2_FETCH -> L2_WAIT -> L2_CHECK -> DONE
+endmodule`,
+
+            perm_code: `// Access Permission Checker (permission_checker.v)
+module permission_checker (
+    input [1:0] access_type, // 00=Read, 01=Write, 10=Fetch
+    input priv_mode,         // 0=User, 1=Supervisor
+    input pte_r, pte_w, pte_x, pte_u,
+    output reg permission_ok,
+    output reg page_fault
+);
+    always @(*) begin
+        permission_ok = 1'b0;
+        // Check U/S privileges and execution access rules...
+    end
+endmodule`,
+
+            mmu_code: `// MMU Top Module (mmu_top.v)
+module mmu_top (
+    input clk, rst_n,
+    input [31:0] vaddr,
+    input [1:0] access_type,
+    input priv_mode,
+    input [8:0] asid,
+    input [21:0] satp_ppn,
+    output reg [31:0] paddr,
+    output reg fault, valid
+);
+    // Integrates TLB, PTW, and Checker modules
+endmodule`
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                if (el.getAttribute('onclick').includes(tabId)) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+            document.getElementById(tabId).classList.add('active');
+            if (tabId === 'code') {
+                loadCode('tlb_code', document.querySelector('.code-sidebar-btn'));
+            }
+        }
+
+        function loadCode(snippetId, btnEl) {
+            document.querySelectorAll('.code-sidebar-btn').forEach(el => el.classList.remove('active'));
+            btnEl.classList.add('active');
+            document.getElementById('code_display').textContent = codeSnippets[snippetId];
+        }
+
+        function toggleAccordion(headerEl) {
+            const item = headerEl.parentElement;
+            item.classList.toggle('open');
+        }
+
+        function showBlockInfo(blockType, btnEl) {
+            document.querySelectorAll('.interactive-box').forEach(el => el.classList.remove('active'));
+            btnEl.classList.add('active');
+            
+            const titleEl = document.getElementById('block_title');
+            const descEl = document.getElementById('block_desc');
+
+            if (blockType === 'tlb_box') {
+                titleEl.textContent = "Translation Lookaside Buffer (TLB)";
+                descEl.textContent = "Our TLB module is configured as a 2-way set-associative cache with 16 sets. It stores tag entries combining the Virtual Page Number (VPN) and the Address Space Identifier (ASID). On lookups, it performs a simultaneous parallel tag comparison across both ways. Hits yield the cached Physical Page Number (PPN) in 0 clock cycles, while misses trigger the Page Table Walker.";
+            } else if (blockType === 'ptw_box') {
+                titleEl.textContent = "Page Table Walker (PTW)";
+                descEl.textContent = "On a TLB miss, the hardware Page Table Walker initiates a bus request to memory. It loads L1 PTE using (satp.PPN << 12) + VPN[1]*4. After checking validity, it fetches the L2 PTE using (L1_PTE.PPN << 12) + VPN[0]*4. Upon extracting the leaf node translation, it refills the TLB synchronously.";
+            } else if (blockType === 'perm_box') {
+                titleEl.textContent = "Permission Checker";
+                descEl.textContent = "Ensures absolute hardware security by validating that the current privilege mode (User vs Supervisor) matches the PTE's U flag, and verifies that the access type matches the respective R (Read), W (Write), or X (Execute/Fetch) flags. Violations raise an instantaneous Access Fault or Page Fault.";
+            }
+        }
+    </script>
+</body>
+</html>

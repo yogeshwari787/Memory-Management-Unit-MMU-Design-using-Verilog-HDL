@@ -1,0 +1,13 @@
+# Simulation outputs
+simulation/
+waveforms/
+*.vcd
+*.vvp
+*.out
+
+# Synthesis schematic intermediate files
+reports/*.dot
+reports/*.png
+
+# OS metadata
+.DS_Store
